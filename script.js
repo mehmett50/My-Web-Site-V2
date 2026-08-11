@@ -61,12 +61,12 @@ document.addEventListener("DOMContentLoaded", () => {
             heroSubtitle: "Junior Software Developer | IT Specialist | Technology Enthusiast",
             heroBtn: "Discover My Work",
             aboutTitle: "About Me",
-            aboutP1: "Hello! I'm Mehmet USLU, born in 2006. I am a technology enthusiast with a strong interest in both software development and IT systems. I currently work as an IT Specialist at a logistics company, handling technical support, network management, and system administration.",
+            aboutP1: "Hello! I'm Mehmet USLU, born in 2006. I am a technology enthusiast with a strong interest in both software development and IT systems. I currently work as an IT Specialist at a logistics company, handling technical support and network management.",
             aboutP2: "In addition to software development, I have practical experience with technologies used in logistics operations. In particular, I work with barcode systems and operational IT solutions, including their setup, usage, and basic management. This experience has given me valuable problem-solving skills and the ability to manage systems efficiently in real-world environments.",
-            aboutP3: "My career goal is to specialize in computer programming and develop innovative software projects. I continuously work on improving my skills by learning new technologies and building personal projects. I enjoy coding, solving technical problems, and turning ideas into functional systems.",
+            aboutP3: "My career goal is to specialize in computer programming and develop innovative software projects. I continuously work on improving my skills by learning new technologies and building personal projects. I enjoy developing software with AI tools, solving technical problems, and turning ideas into functional systems.",
             servicesTitle: "What I Do",
             serv1Title: "Software Development",
-            serv1Desc: "Developing simple applications and software using modern programming languages.",
+            serv1Desc: "Developing software with AI-powered tools.",
             serv2Title: "IT Support",
             serv2Desc: "Providing technical support and troubleshooting for hardware and software issues efficiently.",
             serv3Title: "Learning & Development",
@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
             contactTitle: "Get In Touch",
             contactDesc: "Interested in collaborating or just want to discuss technology? I'd love to hear from you!",
             footerRights: "&copy; 2026 Mehmet USLU. All rights reserved.",
-            backToTop: 'Başa Dön <i class="fa-solid fa-arrow-up"></i>'
+            backToTop: 'Back to Top <i class="fa-solid fa-arrow-up"></i>'
         },
         tr: {
             navAbout: "Hakkımda",
@@ -92,12 +92,12 @@ document.addEventListener("DOMContentLoaded", () => {
             heroSubtitle: "Junior Yazılım Geliştirici | IT Uzmanı | Teknoloji Tutkunu",
             heroBtn: "Çalışmalarımı Keşfet",
             aboutTitle: "Hakkımda",
-            aboutP1: "Merhaba! Ben Mehmet USLU, 2006 doğumluyum. Yazılım geliştirme ve IT sistemlerine yoğun ilgi duyan bir teknoloji tutkunuyum. Şu an bir lojistik şirketinde IT Uzmanı olarak çalışıyor; teknik destek, ağ yönetimi ve sistem yönetimi görevlerini yürütüyorum.",
-            aboutP2: "Yazılım geliştirmenin yanı sıra, lojistik operasyonlarında kullanılan teknolojilerle ilgili pratik deneyime sahibim. Özellikle barkod sistemleri ve operasyonel IT çözümlerinin kurulumu, kullanımı ve temel yönetimi konularında çalışıyorum. Bu deneyim bana, gerçek dünya ortamlarda problem çözme ve sistemleri verimli bir şekilde yönetme becerileri kazandırdı.",
-            aboutP3: "Kariyer hedefim bilgisayar programlama alanında uzmanlaşmak ve yenilikçi yazılım projeleri geliştirmektir. Yeni teknolojiler öğrenerek ve kişisel projeler geliştirerek becerilerimi sürekli olarak geliştirmeye çalışıyorum. Kod yazmaktan, teknik problemleri çözmekten ve fikirleri işlevsel sistemlere dönüştürmekten keyif alıyorum.",
+            aboutP1: "Merhaba! Ben Mehmet USLU, 2006 doğumluyum. Yazılım geliştirme ve IT sistemlerine yoğun ilgi duyan bir teknoloji tutkunuyum. Şu an bir lojistik şirketinde IT Uzmanı olarak çalışıyorum; teknik destek ve ağ yönetimi görevlerini yürütüyorum.",
+            aboutP2: "Yazılım geliştirmenin yanı sıra, lojistik operasyonlarında kullanılan teknolojilerle ilgili pratik deneyime sahibim. Özellikle barkod sistemleri ve operasyonel IT çözümlerinin kurulumu, kullanımı ve temel yönetimi konularında çalışıyorum. Bu deneyim bana, gerçek dünya ortamlarında problem çözme ve sistemleri verimli bir şekilde yönetme becerileri kazandırdı.",
+            aboutP3: "Kariyer hedefim bilgisayar programlama alanında uzmanlaşmak ve yenilikçi yazılım projeleri geliştirmektir. Yeni teknolojiler öğrenerek ve kişisel projeler geliştirerek becerilerimi sürekli olarak geliştirmeye çalışıyorum. Yapay zeka araçlarıyla yazılım geliştirmekten, teknik problemleri çözmekten ve fikirleri işlevsel sistemlere dönüştürmekten keyif alıyorum.",
             servicesTitle: "Neler Yapıyorum?",
             serv1Title: "Yazılım Geliştirme",
-            serv1Desc: "Modern programlama dillerini kullanarak basit uygulamalar ve yazılımlar geliştiriyorum.",
+            serv1Desc: "Yapay zeka destekli araçlarla yazılım geliştiriyorum.",
             serv2Title: "IT Destek",
             serv2Desc: "Donanım ve yazılım sorunları için hızlı ve etkili teknik destek ve sorun giderme sağlıyorum.",
             serv3Title: "Öğrenim & Gelişim",
@@ -118,34 +118,48 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const langBtns = document.querySelectorAll(".lang-btn");
     const translateElements = document.querySelectorAll("[data-translate]");
+    const langSwitch = document.getElementById("langSwitch");
+
+    // Applies a language to the page. `animate: false` is used on initial load
+    // so translations (script.js) are always the single source of truth,
+    // without waiting for a click and without a needless fade on first paint.
+    function applyLanguage(lang, { animate = true } = {}) {
+        if (!translations[lang]) return;
+
+        langBtns.forEach(b => b.classList.toggle("active", b.getAttribute("data-lang") === lang));
+        langSwitch.setAttribute("data-active", lang);
+
+        translateElements.forEach(el => {
+            const key = el.getAttribute("data-translate");
+            if (!translations[lang][key]) return;
+
+            const update = () => { el.innerHTML = translations[lang][key]; };
+
+            if (!animate) {
+                update();
+                return;
+            }
+
+            // Slight fade effect to feel modern
+            el.style.transition = 'opacity 0.15s ease';
+            el.style.opacity = '0';
+            setTimeout(() => {
+                update();
+                el.style.opacity = '1';
+            }, 150);
+        });
+    }
 
     langBtns.forEach(btn => {
         btn.addEventListener("click", () => {
-            // Avoid redundant clicks completely
-            if (btn.classList.contains("active")) return;
-
-            // Update active class
-            langBtns.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-
-            // Change language texts
             const lang = btn.getAttribute("data-lang");
-
-            // Toggle slider switch effect
-            document.getElementById("langSwitch").setAttribute("data-active", lang);
-
-            translateElements.forEach(el => {
-                const key = el.getAttribute("data-translate");
-                if (translations[lang] && translations[lang][key]) {
-                    // Slight fade effect to feel modern
-                    el.style.transition = 'opacity 0.15s ease';
-                    el.style.opacity = '0';
-                    setTimeout(() => {
-                        el.innerHTML = translations[lang][key];
-                        el.style.opacity = '1';
-                    }, 150);
-                }
-            });
+            if (btn.classList.contains("active")) return; // Avoid redundant clicks
+            applyLanguage(lang);
         });
     });
+
+    // Apply the language that's already marked active in the HTML (data-active
+    // on #langSwitch) as soon as the page loads, so script.js text is shown
+    // immediately instead of relying on the static text baked into index.html.
+    applyLanguage(langSwitch.getAttribute("data-active") || "tr", { animate: false });
 });
