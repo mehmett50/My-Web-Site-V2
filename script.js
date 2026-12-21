@@ -284,27 +284,35 @@
             return [[1.46, s], [o, s], [o + Math.abs(t - s), t], [end, t]];
         });
         const turn = (a, b, q) => (q === 0 ? [a, b] : q === 1 ? [-b, a] : q === 2 ? [-a, -b] : [b, -a]); // dört kenara döndür
-        const edge = h => turn(h, (rnd() * 2 - 1) * h, (rnd() * 4) | 0);
+        // her tanecik bir doğru parçası üzerinde sürekli akar: [başlangıç xyz, yön xyz, yol no + faz]
+        const flow = (a, b, q, z, wide, lane) => {
+            const w = (rnd() - .5) * wide, [x, y] = turn(a[0], a[1], q), [X, Y] = turn(b[0], b[1], q), l = Math.hypot(X - x, Y - y) || 1;
+            return [x - (Y - y) / l * w, y + (X - x) / l * w, z, X - x, Y - y, 0, lane + rnd() * .999];
+        };
         const chip = () => {
-            const r = rnd(), q = (rnd() * 4) | 0, j = () => gauss() * .012;
-            if (r < .2) { const [x, y] = edge(1.18); return [x + j(), y + j(), rnd() < .7 ? sgn() * .16 + j() : (rnd() * 2 - 1) * .16]; } // gövde kenarı
-            if (r < .3) return [(rnd() * 2 - 1) * 1.18, (rnd() * 2 - 1) * 1.18, .16]; // gövde yüzü
-            if (r < .41) { const [x, y] = edge(rnd() < .75 ? .66 : .56); return [x + j(), y + j(), .26 + j()]; } // çekirdek çerçevesi
-            if (r < .55) { // çekirdek ızgarası
-                const a = (((rnd() * 4) | 0) - 1.5) * .26, b = (((rnd() * 4) | 0) - 1.5) * .26;
-                return [a + (rnd() - .5) * .17, b + (rnd() - .5) * .17, .26];
+            const r = rnd(), q = (rnd() * 4) | 0, rim = (h, z, cw) => flow([h, cw ? h : -h], [h, cw ? -h : h], q, z, .024, 0);
+            if (r < .16) { const f = rnd(); return rim(1.18, f < .5 ? .16 : f < .75 ? -.16 : (rnd() * 2 - 1) * .16, f >= .5 && f < .75); } // gövde kenarı
+            if (r < .19) return [(rnd() * 2 - 1) * 1.18, (rnd() * 2 - 1) * 1.18, .16, 0, 0, 0, 0]; // gövde yüzü
+            if (r < .29) return rnd() < .7 ? rim(.66, .26, true) : rim(.56, .26, false); // çekirdek çerçevesi
+            if (r < .48) { // çekirdek hücreleri; bir kısmı ışık olup yükselir
+                const c = () => (((rnd() * 4) | 0) - 1.5) * .26 + (rnd() - .5) * .17;
+                return [c(), c(), .26, 0, 0, r < .41 ? 0 : 1, rnd() * .999];
             }
-            const path = PIN[(rnd() * 7) | 0];
-            if (r < .73) { const [x, y] = turn(1.18 + rnd() * .28, path[0][1] + (rnd() - .5) * .11, q); return [x, y, (rnd() - .5) * .08]; } // bacak
-            if (r < .8) { const a = rnd() * 6.2832, e = path[3], [x, y] = turn(e[0] + .07 + Math.cos(a) * .07, e[1] + Math.sin(a) * .07, q); return [x, y, j()]; } // uç halkası
+            const k = (rnd() * 7) | 0, path = PIN[k], s = path[0][1], lane = 1 + q * 7 + k, inward = lane % 2 === 1;
+            const go = (a, b, z, wide) => (inward ? flow(b, a, q, z, wide, lane) : flow(a, b, q, z, wide, lane)); // tek yollar içeri, çiftler dışarı
+            if (r < .59) return go([.66, clamp(s, -.58, .58)], [1.18, s], .165, .03); // çekirdekten bacağa
+            if (r < .71) return go([1.18, s], path[0], (rnd() - .5) * .08, .11); // bacak
+            if (r < .78) { // uç halkası
+                const a = ((rnd() * 10) | 0) * .62832, e = path[3], c = t => [e[0] + .07 + Math.cos(t) * .07, e[1] + Math.sin(t) * .07];
+                return flow(c(a), c(a + .62832), q, 0, .012, 0);
+            }
             const len = path.slice(1).map((c, i) => Math.hypot(c[0] - path[i][0], c[1] - path[i][1]));
             let d = rnd() * (len[0] + len[1] + len[2]), i = 0;
             while (i < 2 && d > len[i]) d -= len[i++];
-            const f = len[i] ? d / len[i] : 0, a = path[i], b = path[i + 1], [x, y] = turn(lerp(a[0], b[0], f), lerp(a[1], b[1], f), q);
-            return [x + j(), y + j(), j()];
+            return go(path[i], path[i + 1], 0, .028);
         };
 
-        const A = Array.from({ length: 6 }, () => new Float32Array(N * 3)), R = new Float32Array(N);
+        const A = Array.from({ length: 6 }, () => new Float32Array(N * 3)), R = new Float32Array(N), F = new Float32Array(N * 4);
         const SOLID = Math.floor(N * .84); // kalanı çevredeki toz
         // sıra karıştırılır; böylece yavaş cihazda parçacıkların yarısını çizmek şekilleri bozmaz
         const order = Array.from({ length: N }, (_, i) => i);
@@ -312,8 +320,9 @@
         for (let n = 0; n < N; n++) {
             const i = order[n], j = n * 3, put = (s, x, y, z) => { A[s][j] = x; A[s][j + 1] = y; A[s][j + 2] = z; };
             R[n] = rnd();
-            if (i < SOLID) put(0, ...chip());
-            else if (i % 2) put(0, (rnd() * 2 - 1) * 2.5, (rnd() * 2 - 1) * .95, gauss() * 1.4); // girişte harflerin içini doldurur
+            F[n * 4 + 3] = -1; // -1: çevrede dönen toz
+            if (i < SOLID) { const c = chip(); put(0, c[0], c[1], c[2]); F.set(c.slice(3), n * 4); }
+            else if (i % 2) { const a = rnd() * 6.2832, q = Math.sqrt(rnd()) * 2.7; put(0, Math.cos(a) * q, (rnd() * 2 - 1) * .95, Math.sin(a) * q); } // girişte harflerin içini doldurur
             else { const u = rnd() * 2 - 1, th = rnd() * 6.2832, rr = Math.sqrt(1 - u * u), rad = 2.4 + rnd() ** 2 * 2.8; put(0, Math.cos(th) * rr * rad, u * rad, Math.sin(th) * rr * rad); }
             const gx = rnd() * 22 - 11, gz = -13 + rnd() * 16;
             put(1, gx, -1.75 + dune(gx, gz), gz);
@@ -328,6 +337,7 @@
         const geo = new THREE.BufferGeometry();
         A.forEach((a, i) => geo.setAttribute(i ? 'p' + i : 'position', new THREE.BufferAttribute(a, 3)));
         geo.setAttribute('aRand', new THREE.BufferAttribute(R, 1));
+        geo.setAttribute('aFlow', new THREE.BufferAttribute(F, 4));
         const col = c => ({ value: new THREE.Color(c) });
         const u = {
             uTime: { value: 0 }, uProg: { value: 0 }, uPR: { value: PR }, uSweep: { value: 99 }, uIntro: { value: reduce ? 1 : 0 }, uDim: { value: 1 },
@@ -340,12 +350,23 @@
                 uniform vec3 uMouse, uC1, uC2, uEmber;
                 attribute vec3 p1, p2, p3, p4, p5;
                 attribute float aRand;
+                attribute vec4 aFlow;
                 varying vec3 vCol; varying float vA;
                 vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
                 vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
                 float laser() { return .43 + sin(uTime * 1.3) * .88; }
+                float flowT() { return fract(aFlow.w + uTime * (.22 + aRand * .5) / max(length(aFlow.xyz), .04)); }
+                vec3 chipP() { return position + aFlow.xyz * flowT(); }
+                float pulse(vec3 q) { return uTime > 0. ? exp(-pow((length(q.xy) - fract(uTime * .26) * 4.4 + .5) * 2.6, 2.)) : 0.; }
                 vec3 shape(float i) {
-                    if (i < .5) return rotX(rotY(position, -.45 + sin(uTime * .4) * .35), .42 + sin(uTime * .31) * .1);
+                    if (i < .5) {
+                        if (aFlow.w < 0.) { vec3 p = rotY(position, uTime * .16); p.z *= .6; return p; }
+                        vec3 q = chipP();
+                        q.z += pulse(q) * (.12 + aRand * .5); // çekirdekten yayılan dalga tanecikleri yüzeyden kaldırır
+                        vec3 p = rotX(rotY(q, -.3 + sin(uTime * .55) * .55), .42 + sin(uTime * .43) * .16);
+                        p.y += sin(uTime * .9) * .07;
+                        return p;
+                    }
                     if (i < 1.5) { vec3 p = p1; p.y += sin(p.x * .8 + uTime * .7) * .12 + sin(p.z * 1.3 - uTime * .5) * .08; return p; }
                     if (i < 2.5) { vec3 p = p2.z > 5. ? vec3(p2.x, laser(), .16) : p2; return rotX(rotY(p, -.25 + sin(uTime * .45) * .3), .08); }
                     if (i < 3.5) return rotX(rotY(p3, sin(uTime * .5) * .6), .12);
@@ -376,17 +397,23 @@
                     float isL = p2.z > 5. ? 1. : 0.;
                     float hot = wBar * max(isL, exp(-pow((p2.y - laser()) * 7., 2.)));
                     c = mix(c, uEmber * 1.25, hot);
-                    // devre yollarında dışarı akan sinyal
+                    // çip: yollarda koşan sinyal, yanıp sönen hücreler, çekirdekten yükselen ışık
                     float wChip = 1. - clamp(pr * 2., 0., 1.);
-                    vec2 ap = abs(position.xy);
-                    float far = max(ap.x, ap.y), lane = floor(min(ap.x, ap.y) * 4.) + (ap.x > ap.y ? 3. : 0.) + sign(position.x) + sign(position.y) * 2.;
-                    float sig = wChip * smoothstep(1.4, 1.5, far) * step(abs(position.z), .05) * step(length(position), 3.1) * exp(-pow((fract(far * .7 - uTime * .45 + lane * .37) - .5) * 9., 2.));
-                    c = mix(c, vec3(1.), sig * .7);
+                    float lane = floor(aFlow.w), glow = 1.;
+                    vec3 cp = chipP();
+                    float sig = lane < 1. ? 0. : wChip * exp(-pow((fract(max(abs(cp.x), abs(cp.y)) * .55 + (mod(lane, 2.) * 2. - 1.) * uTime * .6 + lane * .37) - .5) * 8., 2.));
+                    if (aFlow.z > .5) glow = pow(1. - flowT(), 1.5) * 1.1;
+                    else if (lane == 0. && dot(aFlow.xyz, aFlow.xyz) == 0. && abs(position.z - .26) < .01) {
+                        vec2 id = floor(position.xy / .26 + 2.);
+                        glow = .25 + 1.5 * pow(.5 + .5 * sin(uTime * (1.6 + fract(id.x * .37 + id.y * .61) * 2.2) + id.x * 2.1 + id.y * 4.7), 2.);
+                    }
+                    if (aFlow.w >= 0.) glow += pulse(cp) * .9;
+                    c = mix(c, vec3(1.), sig * .8);
                     float wGal = 1. - clamp(abs(pr - 4.), 0., 1.);
                     float wTxt = clamp(pr - 4., 0., 1.);
                     float sw = exp(-pow((wp.x - uSweep) * 1.4, 2.)) * wTxt;
                     vCol = c + sw * .9;
-                    vA = (.34 + aRand * .6) * (1. + sw * 1.5 + wTer * .5 + wGal * .4 + wFlat * .35 + hot * .8 + sig * 1.6) * uIntro * uDim;
+                    vA = (.34 + aRand * .6) * (1. + sw * 1.5 + wTer * .5 + wGal * .4 + wFlat * .35 + hot * .8 + sig * 2.2) * mix(1., glow, wChip) * uIntro * uDim;
                 }`,
             fragmentShader: `
                 varying vec3 vCol; varying float vA;
