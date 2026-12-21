@@ -235,7 +235,7 @@
 
     /* ================= WebGL parçacık sistemi =================
        Her parçacığın 6 hedef konumu var; kaydırma hangi ikisinin arasında olduğunu belirler:
-       0 küre, 1 kum tepeleri, 2 barkod, 3 </>, 4 galaksi, 5 USLU */
+       0 işlemci, 1 kum tepeleri, 2 barkod, 3 </>, 4 galaksi, 5 USLU */
     function initGL() {
         if (!window.THREE) return null;
         let renderer;
@@ -278,17 +278,43 @@
         });
         const dune = (x, z) => .5 * Math.sin(x * .42 + z * .3) + .28 * Math.sin(x * 1.05 - z * .7 + 1.3) + .35 * Math.cos(z * .38 + x * .12);
 
+        // işlemci: gövde, çekirdek, bacaklar ve ucu halkalı devre yolları (köşeleri [dışa, yana] olan kırık çizgiler)
+        const PIN = [-3, -2, -1, 0, 1, 2, 3].map(k => {
+            const s = k * .29, t = s + Math.sign(k) * [0, .06, .2, .42][Math.abs(k)], end = [2.35, 1.98, 2.3, 1.95][Math.abs(k)], o = 1.6;
+            return [[1.46, s], [o, s], [o + Math.abs(t - s), t], [end, t]];
+        });
+        const turn = (a, b, q) => (q === 0 ? [a, b] : q === 1 ? [-b, a] : q === 2 ? [-a, -b] : [b, -a]); // dört kenara döndür
+        const edge = h => turn(h, (rnd() * 2 - 1) * h, (rnd() * 4) | 0);
+        const chip = () => {
+            const r = rnd(), q = (rnd() * 4) | 0, j = () => gauss() * .012;
+            if (r < .2) { const [x, y] = edge(1.18); return [x + j(), y + j(), rnd() < .7 ? sgn() * .16 + j() : (rnd() * 2 - 1) * .16]; } // gövde kenarı
+            if (r < .3) return [(rnd() * 2 - 1) * 1.18, (rnd() * 2 - 1) * 1.18, .16]; // gövde yüzü
+            if (r < .41) { const [x, y] = edge(rnd() < .75 ? .66 : .56); return [x + j(), y + j(), .26 + j()]; } // çekirdek çerçevesi
+            if (r < .55) { // çekirdek ızgarası
+                const a = (((rnd() * 4) | 0) - 1.5) * .26, b = (((rnd() * 4) | 0) - 1.5) * .26;
+                return [a + (rnd() - .5) * .17, b + (rnd() - .5) * .17, .26];
+            }
+            const path = PIN[(rnd() * 7) | 0];
+            if (r < .73) { const [x, y] = turn(1.18 + rnd() * .28, path[0][1] + (rnd() - .5) * .11, q); return [x, y, (rnd() - .5) * .08]; } // bacak
+            if (r < .8) { const a = rnd() * 6.2832, e = path[3], [x, y] = turn(e[0] + .07 + Math.cos(a) * .07, e[1] + Math.sin(a) * .07, q); return [x, y, j()]; } // uç halkası
+            const len = path.slice(1).map((c, i) => Math.hypot(c[0] - path[i][0], c[1] - path[i][1]));
+            let d = rnd() * (len[0] + len[1] + len[2]), i = 0;
+            while (i < 2 && d > len[i]) d -= len[i++];
+            const f = len[i] ? d / len[i] : 0, a = path[i], b = path[i + 1], [x, y] = turn(lerp(a[0], b[0], f), lerp(a[1], b[1], f), q);
+            return [x + j(), y + j(), j()];
+        };
+
         const A = Array.from({ length: 6 }, () => new Float32Array(N * 3)), R = new Float32Array(N);
-        const SURF = Math.floor(N * .86);
+        const SOLID = Math.floor(N * .84); // kalanı çevredeki toz
         // sıra karıştırılır; böylece yavaş cihazda parçacıkların yarısını çizmek şekilleri bozmaz
         const order = Array.from({ length: N }, (_, i) => i);
         for (let i = N - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
         for (let n = 0; n < N; n++) {
             const i = order[n], j = n * 3, put = (s, x, y, z) => { A[s][j] = x; A[s][j + 1] = y; A[s][j + 2] = z; };
             R[n] = rnd();
-            const surf = i < SURF, u = surf ? 1 - (i / (SURF - 1)) * 2 : rnd() * 2 - 1, th = surf ? i * 2.399963 : rnd() * 6.2832;
-            const rr = Math.sqrt(Math.max(0, 1 - u * u)), rad = surf ? 2 + gauss() * .03 : 2.4 + rnd() ** 2 * 2.8;
-            put(0, Math.cos(th) * rr * rad, u * rad, Math.sin(th) * rr * rad);
+            if (i < SOLID) put(0, ...chip());
+            else if (i % 2) put(0, (rnd() * 2 - 1) * 2.5, (rnd() * 2 - 1) * .95, gauss() * 1.4); // girişte harflerin içini doldurur
+            else { const u = rnd() * 2 - 1, th = rnd() * 6.2832, rr = Math.sqrt(1 - u * u), rad = 2.4 + rnd() ** 2 * 2.8; put(0, Math.cos(th) * rr * rad, u * rad, Math.sin(th) * rr * rad); }
             const gx = rnd() * 22 - 11, gz = -13 + rnd() * 16;
             put(1, gx, -1.75 + dune(gx, gz), gz);
             if (rnd() < .05) put(2, (rnd() * 2 - 1) * 2.75, 0, 9); // z = 9: lazer çizgisi
@@ -319,7 +345,7 @@
                 vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
                 float laser() { return .43 + sin(uTime * 1.3) * .88; }
                 vec3 shape(float i) {
-                    if (i < .5) return rotY(position, uTime * .1);
+                    if (i < .5) return rotX(rotY(position, -.45 + sin(uTime * .4) * .35), .42 + sin(uTime * .31) * .1);
                     if (i < 1.5) { vec3 p = p1; p.y += sin(p.x * .8 + uTime * .7) * .12 + sin(p.z * 1.3 - uTime * .5) * .08; return p; }
                     if (i < 2.5) { vec3 p = p2.z > 5. ? vec3(p2.x, laser(), .16) : p2; return rotX(rotY(p, -.25 + sin(uTime * .45) * .3), .08); }
                     if (i < 3.5) return rotX(rotY(p3, sin(uTime * .5) * .6), .12);
@@ -335,7 +361,7 @@
                     float wBar = 1. - clamp(abs(pr - 2.), 0., 1.);
                     float wFlat = max(wBar, clamp(pr - 4., 0., 1.));
                     vec3 n = vec3(sin(aRand * 43. + uTime * .6), cos(aRand * 27. + uTime * .5), sin(aRand * 71. + uTime * .7));
-                    pos += n * (mix(.03, .012, wFlat) + sin(k * 3.14159) * .8);
+                    pos += n * (mix(.03, .012, max(wFlat, 1. - clamp(pr * 2., 0., 1.))) + sin(k * 3.14159) * .8);
                     pos *= mix(.04, 1., uIntro);
                     vec4 wp = modelMatrix * vec4(pos, 1.);
                     vec2 dm = wp.xy - uMouse.xy;
@@ -350,11 +376,17 @@
                     float isL = p2.z > 5. ? 1. : 0.;
                     float hot = wBar * max(isL, exp(-pow((p2.y - laser()) * 7., 2.)));
                     c = mix(c, uEmber * 1.25, hot);
+                    // devre yollarında dışarı akan sinyal
+                    float wChip = 1. - clamp(pr * 2., 0., 1.);
+                    vec2 ap = abs(position.xy);
+                    float far = max(ap.x, ap.y), lane = floor(min(ap.x, ap.y) * 4.) + (ap.x > ap.y ? 3. : 0.) + sign(position.x) + sign(position.y) * 2.;
+                    float sig = wChip * smoothstep(1.4, 1.5, far) * step(abs(position.z), .05) * step(length(position), 3.1) * exp(-pow((fract(far * .7 - uTime * .45 + lane * .37) - .5) * 9., 2.));
+                    c = mix(c, vec3(1.), sig * .7);
                     float wGal = 1. - clamp(abs(pr - 4.), 0., 1.);
                     float wTxt = clamp(pr - 4., 0., 1.);
                     float sw = exp(-pow((wp.x - uSweep) * 1.4, 2.)) * wTxt;
                     vCol = c + sw * .9;
-                    vA = (.34 + aRand * .6) * (1. + sw * 1.5 + wTer * .5 + wGal * .4 + wFlat * .35 + hot * .8) * uIntro * uDim;
+                    vA = (.34 + aRand * .6) * (1. + sw * 1.5 + wTer * .5 + wGal * .4 + wFlat * .35 + hot * .8 + sig * 1.6) * uIntro * uDim;
                 }`,
             fragmentShader: `
                 varying vec3 vCol; varying float vA;
@@ -405,9 +437,9 @@
             const mob = stacked.matches, off = mob ? OFFM : OFFD, visW = visH * camera.aspect;
             const low = clamp((900 - innerHeight) / 260, 0, 1); // kısa ekranda logo küçülüp yukarı çıkar
             const fx = mob ? 1 : Math.min(1, visW / 10.6);
-            const sc = i => (WID[i] ? Math.min(1, visW * .92 / WID[i]) : 1) * (i === 2 ? (mob ? .92 : .86) : i === 5 && !mob ? lerp(.84, .62, low) : 1);
+            const sc = i => (WID[i] ? Math.min(1, visW * .92 / WID[i]) : 1) * (i === 0 ? (mob ? 1 : .86) : i === 2 ? (mob ? .92 : .86) : i === 5 && !mob ? lerp(.84, .62, low) : 1);
             const stage = i => i === 0
-                ? [lerp(0, off[0][0] * fx, heroK), lerp(0, off[0][1], heroK), lerp(visW * .8 / 4, sc(0), heroK)]
+                ? [lerp(0, off[0][0] * fx, heroK), lerp(0, off[0][1], heroK), lerp(visW * .8 / 4, mob ? Math.min(sc(0), .58) : sc(0), heroK)]
                 : i === 3 ? [lerp(off[3][0] * fx, 0, panelK), lerp(off[3][1], .2, panelK), sc(3) * (1 + panelK * .5)]
                     : [off[i][0] * fx, off[i][1] + (i === 5 && !mob ? low * .75 : 0) + (mob && lift[i] ? lift[i] * visH : 0), sc(i)]; // dar ekranda şekil yazıyla birlikte kayar
             const s0 = Math.min(Math.floor(prog), 4), f = prog - s0, e = f * f * (3 - 2 * f), P = stage(s0), Q = stage(s0 + 1);
