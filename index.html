@@ -77,128 +77,173 @@
     }
     </script>
     
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- JavaScript kapalıysa: yükleme ekranı ve maske gizlenir, içerik düz okunur -->
+    <noscript><style>#loader, .mask, .hint { display: none } .h-track { flex-direction: column; width: auto } .features { height: auto }</style></noscript>
 </head>
 
 <body>
-
-    <header>
-        <div class="lang-switch" id="langSwitch" data-active="tr">
-            <div class="lang-slider"></div>
-            <button class="lang-btn" data-lang="en" aria-label="English">EN</button>
-            <button class="lang-btn active" data-lang="tr" aria-label="Türkçe">TR</button>
+    <div id="loader" aria-hidden="true">
+        <div class="ld-top"><span>Mehmet USLU</span><span data-t="loading">Yükleniyor</span></div>
+        <div>
+            <div class="ld-num"><span id="ldNum">0</span></div>
+            <div class="ld-bar"><i id="ldBar"></i></div>
         </div>
-        <nav>
-            <ul>
-                <li><a href="#about-me" data-translate="navAbout">Hakkımda</a></li>
-                <li><a href="#what-i-do" data-translate="navServices">Ne Yapıyorum</a></li>
-                <li><a href="#my-goals" data-translate="navGoals">Hedeflerim</a></li>
-                <li><a href="#contact" data-translate="navContact">İletişim</a></li>
-            </ul>
+    </div>
+
+    <div id="cursor" aria-hidden="true"><i class="dot"></i><div class="ring"><i></i></div></div>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="nebula" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header id="top">
+        <a href="#home" class="logo">Mehmet USLU</a>
+        <nav id="nav">
+            <a href="#about-me" class="scr" data-t="navAbout">Hakkımda</a>
+            <a href="#what-i-do" class="scr" data-t="navServices">Ne Yapıyorum</a>
+            <a href="#my-goals" class="scr" data-t="navGoals">Hedeflerim</a>
+            <a href="#contact" class="scr" data-t="navContact">İletişim</a>
         </nav>
+        <div class="right">
+            <div class="lang" id="lang" data-active="tr">
+                <button type="button" id="lang-tr" data-lang="tr" aria-label="Türkçe">TR</button>
+                <button type="button" id="lang-en" data-lang="en" aria-label="English">EN</button>
+            </div>
+            <button type="button" class="menu-btn" id="menuBtn" aria-label="Menü" aria-expanded="false" aria-controls="nav"><i></i><i></i></button>
+        </div>
     </header>
 
     <main>
-        <section class="hero" id="home">
-            <h1 data-translate="heroTitle">Mehmet USLU</h1>
-            <h2 data-translate="heroSubtitle">Junior Yazılım Geliştirici | IT Uzmanı | Teknoloji Tutkunu</h2>
-            <a href="#about-me" class="hero-btn" data-translate="heroBtn">Çalışmalarımı Keşfet</a>
+        <!-- 1. USLU yazısının içinden geçiş + hero (parçacık: küre) -->
+        <section class="intro" id="home">
+            <div class="hero-copy">
+                <h1 class="split">Mehmet USLU</h1>
+                <p class="lead" data-t="heroSubtitle">Junior Yazılım Geliştirici, IT Uzmanı, Teknoloji Tutkunu</p>
+                <a href="#what-i-do" class="cta mag"><span data-t="heroBtn">Çalışmalarımı Keşfet</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg></a>
+            </div>
+            <svg class="mask" id="maskSvg" aria-hidden="true">
+                <defs>
+                    <mask id="m">
+                        <rect id="mRect" fill="#fff" />
+                        <g id="mg"><text id="mText" text-anchor="middle" dominant-baseline="central" fill="#000">USLU</text></g>
+                    </mask>
+                </defs>
+                <rect id="cover" fill="#04050a" mask="url(#m)" />
+                <text id="measure" text-anchor="middle" dominant-baseline="central" opacity="0">USLU</text>
+            </svg>
+            <p class="hint" aria-hidden="true"><span data-t="hint">Kaydırarak içeri gir</span><i></i></p>
         </section>
 
-        <section id="about-me">
-            <h2 class="section-title" data-translate="aboutTitle">Hakkımda</h2>
-            <div class="about-content">
-                <p data-translate="aboutP1">Merhaba! Ben Mehmet USLU, 2006 doğumluyum. Yazılım geliştirme ve IT
-                    sistemlerine yoğun ilgi duyan bir teknoloji tutkunuyum. Şu an bir lojistik şirketinde IT Uzmanı
-                    olarak çalışıyorum; teknik destek ve ağ yönetimi görevlerini yürütüyorum.</p>
-                <p data-translate="aboutP2">Yazılım geliştirmenin yanı sıra, lojistik operasyonlarında kullanılan
-                    teknolojilerle ilgili pratik deneyime sahibim. Özellikle barkod sistemleri ve operasyonel IT
-                    çözümlerinin kurulumu, kullanımı ve temel yönetimi konularında çalışıyorum. Bu deneyim bana, gerçek
-                    dünya ortamlarında problem çözme ve sistemleri verimli bir şekilde yönetme becerileri kazandırdı.
-                </p>
-                <p data-translate="aboutP3">Kariyer hedefim bilgisayar programlama alanında uzmanlaşmak ve yenilikçi
-                    yazılım projeleri geliştirmektir. Yeni teknolojiler öğrenerek ve kişisel projeler geliştirerek
-                    becerilerimi sürekli olarak geliştirmeye çalışıyorum. Yapay zeka araçlarıyla yazılım geliştirmekten, teknik
-                    problemleri çözmekten ve fikirleri işlevsel sistemlere dönüştürmekten keyif alıyorum.</p>
+        <!-- 2. Hakkımda (parçacık: kum tepeleri) -->
+        <section class="manifesto" id="about-me">
+            <div>
+                <h2 class="small" data-t="aboutTitle">Hakkımda</h2>
+                <p class="words" data-t="aboutP1">Merhaba! Ben Mehmet USLU, 2006 doğumluyum. Yazılım geliştirme ve IT sistemlerine yoğun ilgi duyan bir teknoloji tutkunuyum. Şu an bir lojistik şirketinde IT Uzmanı olarak çalışıyorum; teknik destek ve ağ yönetimi görevlerini yürütüyorum.</p>
             </div>
         </section>
 
-        <section id="what-i-do">
-            <h2 class="section-title" data-translate="servicesTitle">Neler Yapıyorum?</h2>
-            <div class="grid-container">
-                <div class="card">
-                    <i class="fa-solid fa-code"
-                        style="font-size: 2rem; color: var(--primary-glow); margin-bottom: 15px;"></i>
-                    <h3 data-translate="serv1Title">Yazılım Geliştirme</h3>
-                    <p data-translate="serv1Desc">Yapay zeka destekli araçlarla yazılım geliştiriyorum.</p>
-                </div>
-                <div class="card">
-                    <i class="fa-solid fa-headset"
-                        style="font-size: 2rem; color: var(--primary-glow); margin-bottom: 15px;"></i>
-                    <h3 data-translate="serv2Title">IT Destek</h3>
-                    <p data-translate="serv2Desc">Donanım ve yazılım sorunları için hızlı ve etkili teknik destek ve
-                        sorun giderme sağlıyorum.</p>
-                </div>
-                <div class="card">
-                    <i class="fa-solid fa-graduation-cap"
-                        style="font-size: 2rem; color: var(--primary-glow); margin-bottom: 15px;"></i>
-                    <h3 data-translate="serv3Title">Öğrenim &amp; Gelişim</h3>
-                    <p data-translate="serv3Desc">Kurslar ve bireysel projeler aracılığıyla programlama ve IT alanındaki
-                        becerilerimi sürekli artırıyorum.</p>
-                </div>
+        <!-- 3. Deneyim (parçacık: lazerle taranan barkod) -->
+        <section class="side" id="experience">
+            <div class="in">
+                <p class="rise" data-t="aboutP2">Yazılım geliştirmenin yanı sıra, lojistik operasyonlarında kullanılan teknolojilerle ilgili pratik deneyime sahibim. Özellikle barkod sistemleri ve operasyonel IT çözümlerinin kurulumu, kullanımı ve temel yönetimi konularında çalışıyorum. Bu deneyim bana, gerçek dünya ortamlarında problem çözme ve sistemleri verimli bir şekilde yönetme becerileri kazandırdı.</p>
+                <p class="rise" data-t="aboutP3">Kariyer hedefim bilgisayar programlama alanında uzmanlaşmak ve yenilikçi yazılım projeleri geliştirmektir. Yeni teknolojiler öğrenerek ve kişisel projeler geliştirerek becerilerimi sürekli olarak geliştirmeye çalışıyorum. Yapay zeka araçlarıyla yazılım geliştirmekten, teknik problemleri çözmekten ve fikirleri işlevsel sistemlere dönüştürmekten keyif alıyorum.</p>
             </div>
         </section>
 
-        <section id="my-goals">
-            <h2 class="section-title" data-translate="goalsTitle">Hedeflerim</h2>
-            <div class="grid-container">
-                <div class="card">
-                    <i class="fa-solid fa-laptop-code"
-                        style="font-size: 2rem; color: var(--primary-glow); margin-bottom: 15px;"></i>
-                    <h3 data-translate="goal1Title">Uzmanlık</h3>
-                    <p data-translate="goal1Desc">Birden çok programlama dilinde uzmanlığa sahip yetkin bir yazılım
-                        geliştirici olmak.</p>
-                </div>
-                <div class="card">
-                    <i class="fa-solid fa-code-branch"
-                        style="font-size: 2rem; color: var(--primary-glow); margin-bottom: 15px;"></i>
-                    <h3 data-translate="goal2Title">Açık Kaynak</h3>
-                    <p data-translate="goal2Desc">Açık kaynak projelere katkıda bulunmak ve diğer geliştiricilerle
-                        etkili işbirlikleri yapmak.</p>
-                </div>
-                <div class="card">
-                    <i class="fa-solid fa-rocket"
-                        style="font-size: 2rem; color: var(--primary-glow); margin-bottom: 15px;"></i>
-                    <h3 data-translate="goal3Title">Güncel Kalmak</h3>
-                    <p data-translate="goal3Desc">En son teknoloji trendlerini ve paradigma değişimlerini sürekli olarak
-                        takip etmek.</p>
-                </div>
+        <div class="band" aria-hidden="true"><div class="mq" id="mq"></div></div>
+
+        <!-- 4. Neler Yapıyorum? (parçacık: </>) + yatay kayan pencereler -->
+        <section class="title-screen" id="what-i-do">
+            <h2 class="reveal" data-t="servicesTitle">Neler Yapıyorum?</h2>
+        </section>
+        <section class="features" id="features">
+            <div class="h-track" id="track">
+                <article class="panel">
+                    <div class="p-bar"><i></i><i></i><i></i><span data-t="serv1Title">Yazılım Geliştirme</span></div>
+                    <div class="p-body">
+                        <div class="p-txt"><h3 data-t="serv1Title">Yazılım Geliştirme</h3><p data-t="serv1Desc">Yapay zeka destekli araçlarla yazılım geliştiriyorum.</p></div>
+                        <div class="p-vis v-code" aria-hidden="true">
+                            <canvas id="rain"></canvas><div class="horizon"></div>
+                            <div class="editor"><div class="tabs" id="tabs"></div><pre id="codeArea"></pre></div>
+                        </div>
+                    </div>
+                </article>
+                <article class="panel">
+                    <div class="p-bar"><i></i><i></i><i></i><span data-t="serv2Title">IT Destek</span></div>
+                    <div class="p-body">
+                        <div class="p-txt"><h3 data-t="serv2Title">IT Destek</h3><p data-t="serv2Desc">Donanım ve yazılım sorunları için hızlı ve etkili teknik destek ve sorun giderme sağlıyorum.</p></div>
+                        <div class="p-vis v-net" aria-hidden="true">
+                            <svg viewBox="0 0 440 320">
+                                <g class="edges">
+                                    <path d="M95 60 C170 60 170 160 240 160" /><path class="bad-edge" d="M95 160 H240" /><path d="M95 260 C170 260 170 160 240 160" /><path d="M240 160 H360" />
+                                </g>
+                                <g class="pulses">
+                                    <path pathLength="100" d="M95 60 C170 60 170 160 240 160" /><path pathLength="100" class="p2" d="M95 160 H240" /><path pathLength="100" d="M95 260 C170 260 170 160 240 160" style="animation-delay:-1.3s" /><path pathLength="100" d="M240 160 H360" style="animation-delay:-.6s" />
+                                </g>
+                                <g class="nodes">
+                                    <circle cx="95" cy="60" r="11" /><circle class="bad" cx="95" cy="160" r="11" /><circle cx="95" cy="260" r="11" /><circle cx="240" cy="160" r="15" /><circle class="end" cx="360" cy="160" r="18" />
+                                </g>
+                                <g class="labels">
+                                    <text x="95" y="34" data-t="n1">El terminali</text><text x="95" y="134" data-t="n2">Yazıcı</text><text x="95" y="294" data-t="n3">Bilgisayar</text><text x="240" y="200" data-t="n4">Ağ</text><text x="360" y="204" data-t="n5">Sunucu</text>
+                                    <text class="st-bad" x="95" y="194" data-t="nBad">Arıza</text><text class="st-ok" x="95" y="194" data-t="nOk">Çözüldü</text>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+                </article>
+                <article class="panel">
+                    <div class="p-bar"><i></i><i></i><i></i><span data-t="serv3Title">Öğrenim &amp; Gelişim</span></div>
+                    <div class="p-body">
+                        <div class="p-txt"><h3 data-t="serv3Title">Öğrenim &amp; Gelişim</h3><p data-t="serv3Desc">Kurslar ve bireysel projeler aracılığıyla programlama ve IT alanındaki becerilerimi sürekli artırıyorum.</p></div>
+                        <div class="p-vis v-mem" aria-hidden="true">
+                            <div class="stack">
+                                <div class="mcard"><span data-t="m1">Programlama</span><i></i><i></i></div>
+                                <div class="mcard"><span data-t="m2">Ağ yönetimi</span><i></i><i></i></div>
+                                <div class="mcard"><span data-t="m3">Yapay zeka araçları</span><i></i><i></i></div>
+                                <div class="mcard"><span data-t="m4">Kişisel projeler</span><i></i><i></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
             </div>
         </section>
 
-        <section id="contact">
-            <h2 class="section-title" data-translate="contactTitle">İletişime Geç</h2>
-            <div class="contact-container">
-                <p data-translate="contactDesc">İşbirliği yapmak veya teknoloji hakkında konuşmak mı istiyorsunuz?
-                    Sizden haber almaktan mutluluk duyarım!</p>
-                <div class="social-links">
-                    <a href="mailto:info@mehmetuslu.tr" class="social-icon" aria-label="Email"><i
-                            class="fa-solid fa-envelope"></i></a>
-                    <a href="https://github.com/mehmett50" class="social-icon" target="_blank" aria-label="GitHub"><i
-                            class="fa-brands fa-github"></i></a>
-                    <a href="https://www.linkedin.com/in/mehmet-uslu-10652b29b/" class="social-icon" target="_blank"
-                        aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-                </div>
+        <!-- 5. Hedeflerim (parçacık: galaksi) -->
+        <section class="side goals" id="my-goals">
+            <div class="in">
+                <h2 class="reveal" data-t="goalsTitle">Hedeflerim</h2>
+                <div class="goal rise"><h3 data-t="goal1Title">Uzmanlık</h3><p data-t="goal1Desc">Birden çok programlama dilinde uzmanlığa sahip yetkin bir yazılım geliştirici olmak.</p></div>
+                <div class="goal rise"><h3 data-t="goal2Title">Açık Kaynak</h3><p data-t="goal2Desc">Açık kaynak projelere katkıda bulunmak ve diğer geliştiricilerle etkili işbirlikleri yapmak.</p></div>
+                <div class="goal rise"><h3 data-t="goal3Title">Güncel Kalmak</h3><p data-t="goal3Desc">En son teknoloji trendlerini ve paradigma değişimlerini sürekli olarak takip etmek.</p></div>
+            </div>
+        </section>
+
+        <!-- 6. İletişim (parçacık: USLU) -->
+        <section class="finale" id="contact">
+            <h2 class="reveal" data-t="contactTitle">İletişime Geç</h2>
+            <p class="rise" data-t="contactDesc">İşbirliği yapmak veya teknoloji hakkında konuşmak mı istiyorsunuz? Sizden haber almaktan mutluluk duyarım!</p>
+            <a class="mail rise" href="mailto:info@mehmetuslu.tr">info@mehmetuslu.tr</a>
+            <div class="social rise">
+                <a href="mailto:info@mehmetuslu.tr" class="mag" aria-label="Email"><svg viewBox="0 0 24 24" class="line"><path d="M3 6h18v12H3zM3 7l9 6 9-6" /></svg></a>
+                <a href="https://github.com/mehmett50" class="mag" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></a>
+                <a href="https://www.linkedin.com/in/mehmet-uslu-10652b29b/" class="mag" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-1.9 3.7-1.9 4 0 4.7 2.6 4.7 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4z" /></svg></a>
             </div>
         </section>
     </main>
 
     <footer>
-        <p data-translate="footerRights">&copy; 2026 Mehmet USLU. Tüm hakları saklıdır.</p>
-        <a href="#home" class="back-to-top" data-translate="backToTop">Başa Dön <i class="fa-solid fa-arrow-up"></i></a>
+        <p>&copy; 2026 Mehmet USLU. <span data-t="footerRights">Tüm hakları saklıdır.</span></p>
+        <a href="#home" class="back"><span data-t="backToTop">Başa Dön</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></a>
     </footer>
 
+    <script src="vendor/three.min.js"></script>
+    <script src="vendor/gsap.min.js"></script>
+    <script src="vendor/ScrollTrigger.min.js"></script>
+    <script src="vendor/lenis.min.js"></script>
     <script src="script.js"></script>
 </body>
 
